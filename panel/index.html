@@ -15,6 +15,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<!-- Micro-interacciones (biblioteca propia, copia local; sin CDN) -->
+<link rel="stylesheet" href="../vendor/micro.css">
+<script src="../vendor/micro.js" defer></script>
 <style>
 /* Layout: pantalla de ingreso F3 (orbes y vidrio) → panel con menú lateral que se contrae (Heroicons sólidos 28 px)
    · barra superior con búsqueda que se estira · contenido por patrones A (Inicio), E (Citas) y tablero tonal (Pacientes).
@@ -874,6 +877,12 @@ tr.row:hover { background: var(--tint); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }
+/* ===== Micro-interacciones: puente con la paleta y el modo del panel =====
+   La biblioteca (vendor/micro.css) busca --color-*; aquí usa los roles de la paleta elegida.
+   Las sombras siguen :root[data-tema] (lo que eligió en Opciones), no solo el modo del sistema. */
+:root { --color-primary: var(--accent); --color-success: var(--st-meta); --color-error: var(--st-exceso); --color-text: var(--text); --color-surface: var(--surface); --color-border: var(--border); }
+:root[data-tema="claro"] { --mi-sombra: 0 1px 2px rgb(0 0 0/.06), 0 8px 24px rgb(0 0 0/.10); --mi-sombra-alta: 0 2px 4px rgb(0 0 0/.08), 0 18px 40px rgb(0 0 0/.18); }
+:root[data-tema="oscuro"] { --mi-sombra: 0 1px 2px rgb(0 0 0/.4), 0 8px 24px rgb(0 0 0/.45); --mi-sombra-alta: 0 2px 4px rgb(0 0 0/.5), 0 18px 40px rgb(0 0 0/.6); }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">

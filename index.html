@@ -24,6 +24,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<!-- Micro-interacciones (biblioteca propia, copia local; sin CDN) -->
+<link rel="stylesheet" href="vendor/micro.css" />
+<script src="vendor/micro.js" defer></script>
 <style>
   /* ---------- Paletas (estructura del documento "paletas") ----------
      Cada paleta define 11 tonos (--tone-50 … --tone-950) y los mismos roles en modo claro y oscuro:
@@ -916,6 +919,12 @@
   .mz-num b { font-size: 30px; color: var(--text); font-family: 'Fraunces', serif; }
   .mz-num small { display: block; font-size: 12px; color: var(--text-2); }
   @media (prefers-reduced-motion: reduce) { .mz-relleno, .mz-mordida, .mz-hoja { transition: none; } .mz-hoja.brilla, .mz-sacude, .mz-hoja.cae { animation: none; } }
+  /* ===== Micro-interacciones: puente con la paleta y el modo de la app =====
+     La biblioteca (vendor/micro.css) busca --color-*; aquí usa los roles de la paleta elegida
+     y sigue body[data-tema], no el modo del sistema. */
+  body { --mi-acc: var(--accent); --mi-ok: var(--st-meta); --mi-err: var(--warn); --mi-fg: var(--text); --mi-sup: var(--surface); --mi-borde: var(--border);
+    --mi-sombra: 0 1px 2px rgb(0 0 0/.06), 0 8px 24px rgb(0 0 0/.10); --mi-sombra-alta: 0 2px 4px rgb(0 0 0/.08), 0 18px 40px rgb(0 0 0/.18); }
+  body[data-tema="oscuro"] { --mi-sombra: 0 1px 2px rgb(0 0 0/.4), 0 8px 24px rgb(0 0 0/.45); --mi-sombra-alta: 0 2px 4px rgb(0 0 0/.5), 0 18px 40px rgb(0 0 0/.6); }
 </style>
 </head>
 <body data-paleta="turquesa">
@@ -979,7 +988,7 @@ function IconoAlimento({ alimento, clave, size = 32, className = "" }) {
 
 /* ---------- Marca NutriApp: ícono "corazón de alimentos" (corazon-nutri.js) y nombre con letras que saltan ---------- */
 /* Debe coincidir con VERSION de sw.js: sirve para confirmar en el teléfono que ya se cargó la última versión */
-const VERSION_APP = "v15 · 24 oct 2026";
+const VERSION_APP = "v17 · 27 dic 2026";
 const ICONO_APP_SVG = window.CorazonN ? window.CorazonN.svg("mosaico", { sinBorde: true, id: "icapp" }) : "";
 const ICONO_APP_URI = ICONO_APP_SVG ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(ICONO_APP_SVG) : "icons/icon-192.png";
 function IconoApp({ size, className = "", animado = false, rapido = 1 }) {
