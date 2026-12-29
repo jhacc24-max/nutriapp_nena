@@ -15,6 +15,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<!-- Micro-interacciones (biblioteca propia, copia local; sin CDN) -->
+<link rel="stylesheet" href="../vendor/micro.css">
+<script src="../vendor/micro.js" defer></script>
 <style>
 /* Layout: pantalla de ingreso F3 (orbes y vidrio) → panel con menú lateral que se contrae (Heroicons sólidos 28 px)
    · barra superior con búsqueda que se estira · contenido por patrones A (Inicio), E (Citas) y tablero tonal (Pacientes).
@@ -874,6 +877,12 @@ tr.row:hover { background: var(--tint); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }
+/* ===== Micro-interacciones: puente con la paleta y el modo del panel =====
+   La biblioteca (vendor/micro.css) busca --color-*; aquí usa los roles de la paleta elegida.
+   Las sombras siguen :root[data-tema] (lo que eligió en Opciones), no solo el modo del sistema. */
+:root { --color-primary: var(--accent); --color-success: var(--st-meta); --color-error: var(--st-exceso); --color-text: var(--text); --color-surface: var(--surface); --color-border: var(--border); }
+:root[data-tema="claro"] { --mi-sombra: 0 1px 2px rgb(0 0 0/.06), 0 8px 24px rgb(0 0 0/.10); --mi-sombra-alta: 0 2px 4px rgb(0 0 0/.08), 0 18px 40px rgb(0 0 0/.18); }
+:root[data-tema="oscuro"] { --mi-sombra: 0 1px 2px rgb(0 0 0/.4), 0 8px 24px rgb(0 0 0/.45); --mi-sombra-alta: 0 2px 4px rgb(0 0 0/.5), 0 18px 40px rgb(0 0 0/.6); }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -901,7 +910,7 @@ tr.row:hover { background: var(--tint); }
   </aside>
   <div class="main">
     <header class="top">
-      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Abrir menú"></button>
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Abrir menú" data-mi-tip="Abrir menú"></button>
       <div class="top-t"><div class="crumb" id="crumb">Panel clínico</div><h1 id="title">Inicio</h1></div>
       <div class="top-r" id="topR">
         <div class="sx" id="sx">
@@ -910,7 +919,7 @@ tr.row:hover { background: var(--tint); }
           <button class="sx-x" id="sxX" aria-label="Cerrar búsqueda"></button>
           <div class="sx-res" id="sxRes"></div>
         </div>
-        <button class="icon-btn" id="bellBtn" aria-label="Notificaciones" aria-expanded="false"></button>
+        <button class="icon-btn" id="bellBtn" aria-label="Notificaciones" data-mi-tip="Notificaciones" aria-expanded="false"></button>
         <button class="btn btn-primary" id="newCitaBtn"></button>
       </div>
     </header>
@@ -1597,7 +1606,7 @@ function mostrarFan() {
   const ns = notifs().filter((x) => !x.leida).slice(0, 3); const fan = $("#fan");
   if (!ns.length) { fan.hidden = true; return; }
   fan.hidden = false; fan.classList.remove("gone", "open");
-  fan.innerHTML = ns.map((x, k) => `<button class="ft" style="--k:${k};${x.vars}" data-open="${x.open}"><span class="nic">${ico(x.ic, 18, "cur")}</span><span style="min-width:0"><b>${esc(x.t)}</b><span>${esc(x.s)}</span></span>${k === 0 ? `<span class="icon-btn" role="button" tabindex="0" data-fanx aria-label="Cerrar avisos" style="width:30px;height:30px;border-radius:9px">${ico("x", 14, "cur")}</span>` : ""}</button>`).join("");
+  fan.innerHTML = ns.map((x, k) => `<button class="ft" style="--k:${k};${x.vars}" data-open="${x.open}"><span class="nic">${ico(x.ic, 18, "cur")}</span><span style="min-width:0"><b>${esc(x.t)}</b><span>${esc(x.s)}</span></span>${k === 0 ? `<span class="icon-btn" role="button" tabindex="0" data-fanx aria-label="Cerrar avisos" data-mi-tip="Cerrar avisos" style="width:30px;height:30px;border-radius:9px">${ico("x", 14, "cur")}</span>` : ""}</button>`).join("");
   clearTimeout(mostrarFan.t); mostrarFan.t = setTimeout(() => fan.classList.add("gone"), 12000);
 }
 $("#fan").addEventListener("click", (e) => { if (e.target.closest("[data-fanx]")) { e.stopPropagation(); $("#fan").classList.add("gone"); return; } });
@@ -1608,7 +1617,7 @@ function togglePanelNotif(force) {
   if (!npOpen) return;
   const ns = notifs();
   $("#topR").insertAdjacentHTML("beforeend", `<div class="npanel" role="dialog" aria-label="Notificaciones"><div class="np-h"><b>Notificaciones</b><button class="btn btn-ghost btn-sm" id="npRead">${ico("check", 15)}Marcar leídas</button></div>
-    <div class="np-l stagger">${ns.map((x, i) => `<button class="ni ${x.leida ? "" : "unread"}" style="--i:${i};${x.vars}" data-open="${x.open}" data-nid="${x.id}"><span class="nic">${ico(x.ic, 18, "cur")}</span><span><b>${esc(x.t)}</b><span>${esc(x.s)}</span></span></button>`).join("") || `<div class="empty"><span class="fl">${ico("checkC", 28)}</span><br>Todo al día.</div>`}</div>
+    <div class="np-l stagger" data-mi="borde">${ns.map((x, i) => `<button class="ni ${x.leida ? "" : "unread"}" style="--i:${i};${x.vars}" data-open="${x.open}" data-nid="${x.id}"><span class="nic">${ico(x.ic, 18, "cur")}</span><span><b>${esc(x.t)}</b><span>${esc(x.s)}</span></span></button>`).join("") || `<div class="empty"><span class="fl">${ico("checkC", 28)}</span><br>Todo al día.</div>`}</div>
     <div style="padding:8px 16px 14px;font-size:12px;color:var(--text-2)">Configura los avisos en <a href="#opciones" data-go="opciones" style="color:var(--accent);font-weight:600">Opciones › Notificaciones</a>.</div></div>`);
 }
 
@@ -1707,7 +1716,7 @@ VISTAS.citas = () => {
   if (!semana.some((d) => iso(d) === diaCita)) diaCita = iso(semana.find((d) => iso(d) === iso(HOY)) || semana[0]);
   const del = CITAS.filter((c) => c.fecha === diaCita), d = new Date(diaCita + "T00:00:00Z");
   return `<div class="week-h"><h2>${MESES[lunes.getUTCMonth()]} ${lunes.getUTCFullYear()}</h2><span class="grow" style="flex:1"></span>
-      <button class="icon-btn" data-sem="-1" aria-label="Semana anterior" ${semOff <= -1 ? "disabled" : ""}>${ico("chevL", 18)}</button><button class="icon-btn" data-sem="1" aria-label="Semana siguiente" ${semOff >= 1 ? "disabled" : ""}>${ico("chevR", 18)}</button></div>
+      <button class="icon-btn" data-sem="-1" aria-label="Semana anterior" data-mi-tip="Semana anterior" ${semOff <= -1 ? "disabled" : ""}>${ico("chevL", 18)}</button><button class="icon-btn" data-sem="1" aria-label="Semana siguiente" data-mi-tip="Semana siguiente" ${semOff >= 1 ? "disabled" : ""}>${ico("chevR", 18)}</button></div>
     <div class="week" id="week"><span class="pill"></span>${semana.map((x) => { const f = iso(x), cs = CITAS.filter((y) => y.fecha === f);
       return `<button class="day ${f === diaCita ? "on" : ""} ${f === iso(HOY) ? "hoy" : ""}" data-dia="${f}" aria-pressed="${f === diaCita}"><small>${f === iso(HOY) ? "Hoy" : DIAS_C[x.getUTCDay()]}</small><b>${x.getUTCDate()}</b><span class="dots">${[...new Set(cs.map((c) => c.tipo))].slice(0, 3).map((t) => `<i style="${catVars(t)}"></i>`).join("")}</span></button>`; }).join("")}</div>
     <div class="grid-2 grid-cit">
@@ -1989,10 +1998,10 @@ function pintarFicha(dir) {
   const imc = p.peso / ((p.talla / 100) ** 2), u = ultimaCita(p), nx = proximaCita(p);
   ficha.innerHTML = `
     <div class="f-top">
-      <button class="icon-btn" data-nav="-1" aria-label="Paciente anterior">${ico("chevL", 18)}</button>
-      <button class="icon-btn" data-nav="1" aria-label="Paciente siguiente">${ico("chevR", 18)}</button>
+      <button class="icon-btn" data-nav="-1" aria-label="Paciente anterior" data-mi-tip="Paciente anterior">${ico("chevL", 18)}</button>
+      <button class="icon-btn" data-nav="1" aria-label="Paciente siguiente" data-mi-tip="Paciente siguiente">${ico("chevR", 18)}</button>
       <span class="pos tab-nums">${fichaIdx + 1} de ${PACIENTES.length}</span><span class="sp"></span>
-      <button class="icon-btn close" aria-label="Cerrar ficha">${ico("x", 18)}</button>
+      <button class="icon-btn close" aria-label="Cerrar ficha" data-mi-tip="Cerrar ficha">${ico("x", 18)}</button>
     </div>
     <div class="f-scroll">
       <div class="f-head">
@@ -2003,7 +2012,7 @@ function pintarFicha(dir) {
           <div class="f-actions">
             <div class="estado-wrap"><button class="btn btn-ghost est-btn" id="estBtn" aria-haspopup="true" aria-expanded="false" style="--c:${E.c}"><span style="display:inline-flex;align-items:center;gap:8px"><span class="dotc"></span>Estado: ${E.n}</span>${ico("chevD", 16, "a", "chev2")}</button></div>
             <button class="btn btn-ghost" data-print="ficha" title="Datos, última cita e historial">${ico("print", 17)}<span>Imprimir ficha</span></button>
-            <button class="icon-btn" id="copiarFicha" aria-label="Copiar resumen" title="Copiar resumen">${ico("copy", 18)}</button>
+            <button class="icon-btn" id="copiarFicha" aria-label="Copiar resumen" data-mi-tip="Copiar resumen"><span class="mi-swap">${ico("copy", 18)}${ico("check", 18)}</span></button>
             <button class="btn btn-primary" id="nuevaEval">${ico("star", 17, "w")}<span>Nueva evaluación</span></button>
           </div>
         </div>
@@ -2075,7 +2084,7 @@ PANES.historial = (p) => {
   const etiqueta = histVista === "semana" ? (fechas.length ? `${fechaCorta(fechas[0])} – ${fechaCorta(fechas[fechas.length - 1])}` : "") : (fechas[0] ? `${cap(MESES[fechas[0].getUTCMonth()])} ${fechas[0].getUTCFullYear()}` : "");
   const minOff = histVista === "semana" ? -12 : -2;
   return `<div class="toolbar" style="margin:0"><div class="seg" data-seg="histVista"><button aria-pressed="${histVista === "semana"}" data-v="semana">Por semana</button><button aria-pressed="${histVista === "mes"}" data-v="mes">Por mes</button></div><span class="grow"></span>
-    <button class="icon-btn" data-hist="-1" aria-label="Anterior" ${histOff <= minOff ? "disabled" : ""}>${ico("chevL", 18)}</button><span class="tab-nums" style="font-size:13px;font-weight:600;min-width:118px;text-align:center">${etiqueta}</span><button class="icon-btn" data-hist="1" aria-label="Siguiente" ${histOff >= 0 ? "disabled" : ""}>${ico("chevR", 18)}</button>${btnPrint("historial")}</div>
+    <button class="icon-btn" data-hist="-1" aria-label="Anterior" data-mi-tip="Anterior" ${histOff <= minOff ? "disabled" : ""}>${ico("chevL", 18)}</button><span class="tab-nums" style="font-size:13px;font-weight:600;min-width:118px;text-align:center">${etiqueta}</span><button class="icon-btn" data-hist="1" aria-label="Siguiente" data-mi-tip="Siguiente" ${histOff >= 0 ? "disabled" : ""}>${ico("chevR", 18)}</button>${btnPrint("historial")}</div>
   <section class="card"><div class="card-h"><h3>Promedio diario frente a la meta</h3><span class="hint">${con.length} ${con.length === 1 ? "día" : "días"} con registro</span></div><div class="card-b">
     ${filas.map(([l, u, k, m]) => { const v = con.length ? avg(k) : 0; return `<div class="frow"><span>${l}</span>${barra(v, m)}<span class="r"><b>${u === "kcal" ? n0(v) : n1(v)}</b> / ${n0(m)} ${u}</span></div>`; }).join("")}
   </div></section>
@@ -2199,7 +2208,7 @@ function pintarMM() {
   const prom = con.reduce((a, s) => a + s.v, 0) / con.length, mx = Math.max(...con.map((s) => s.v)), mn = Math.min(...con.map((s) => s.v));
   const enMeta = vs.filter((s) => M[4] ? s.v <= meta : s.v >= meta * .9).length;
   const f = (v) => M[1] === "kcal" || M[1] === "mg" ? n0(v) : n1(v);
-  mm.innerHTML = `<div class="mm-head">${ico("sparkles", 22)}<h3>Más métricas · ${esc(p.nombre.split(" ")[0])}</h3><button class="icon-btn" id="mmX" aria-label="Cerrar">${ico("x", 18)}</button></div>
+  mm.innerHTML = `<div class="mm-head">${ico("sparkles", 22)}<h3>Más métricas · ${esc(p.nombre.split(" ")[0])}</h3><button class="icon-btn" id="mmX" aria-label="Cerrar" data-mi-tip="Cerrar">${ico("x", 18)}</button></div>
     <div class="mm-body">
       <div class="mchips">${Object.entries(METRICAS).map(([k, m]) => `<button class="fchip" data-mm="${k}" aria-pressed="${k === mmK}" style="--c:${m[2]}"><span>${m[0]}</span></button>`).join("")}</div>
       <div class="stats">${[["Promedio", f(prom)], ["Máximo", f(mx)], ["Mínimo", f(mn)], [M[4] ? "Días bajo el límite" : "Días en meta", `${enMeta}/${vs.length}`]].map(([l, v]) => `<div class="stat"><small>${l}</small><b data-odo="${v}">${v}</b></div>`).join("")}</div>
@@ -2215,7 +2224,7 @@ const modal = $("#modal"), scrim2 = $("#scrim2");
 let evB = null;
 function abrirEval() {
   const p = PACIENTES[fichaIdx]; evB = CRITERIOS.map(([k]) => ({ k, v: 0, c: "" }));
-  modal.innerHTML = `<div class="m-head"><h3>Nueva evaluación</h3><button class="icon-btn" data-close-modal aria-label="Cerrar">${ico("x", 18)}</button></div>
+  modal.innerHTML = `<div class="m-head"><h3>Nueva evaluación</h3><button class="icon-btn" data-close-modal aria-label="Cerrar" data-mi-tip="Cerrar">${ico("x", 18)}</button></div>
     <div class="m-body"><div class="who-cell" style="padding:8px 0 4px">${av(p)}<div><b style="font-weight:600">${esc(p.nombre)}</b><div class="muted" style="font-size:12px">${OBJ[p.objetivo]} · ${p.r.pm ? `${pct(p.r.pm.kcal)} de su meta de calorías en 14 días` : "sin registros recientes"}</div></div></div>
       <p class="fine" style="margin:8px 0 0">Califica cada criterio de 1 a 5 estrellas. Lo que anotes aparece en la pestaña Evaluaciones.</p>
       ${CRITERIOS.map(([k, l, d], i) => `<div class="ev" data-ev="${i}"><div class="ev-h"><div><b>${l}</b><p>${d}</p></div><span class="ck">${ico("check", 13, "cur")}</span><button class="btn btn-ghost btn-sm" data-calificar="${i}">Calificar</button></div>
@@ -2390,7 +2399,7 @@ function toast(t, s = "") {
   el.classList.remove("on"); void el.offsetWidth; el.classList.add("on");
   clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 3400);
 }
-async function copiar(txt, okMsg) { try { await navigator.clipboard.writeText(txt); toast(okMsg, "Listo para pegar en WhatsApp o en un correo"); } catch { toast("No se pudo copiar", "Tu navegador no dejó usar el portapapeles"); } }
+async function copiar(txt, okMsg) { try { await navigator.clipboard.writeText(txt); toast(okMsg, "Listo para pegar en WhatsApp o en un correo"); return true; } catch { toast("No se pudo copiar", "Tu navegador no dejó usar el portapapeles"); return false; } }
 function textoResumen(p) { const r = resumen(p, 14);
   return `NutriApp · Resumen clínico (14 días)\n${p.nombre} · ${p.edad} años · ${n1(p.peso)} kg · ${p.talla} cm\nMetas: ${n0(p.req.kcal)} kcal · ${n0(p.req.prot)} g proteína\n` +
     (r.prom ? `Promedio: ${n0(r.prom.kcal)} kcal (${pct(r.pm.kcal)}) · ${n1(r.prom.prot)} g proteína (${pct(r.pm.prot)})\nRegistro en ${r.n} de ${r.total} días\n` : "Sin registros en el período\n") +
@@ -2467,7 +2476,7 @@ ficha.addEventListener("click", (e) => {
   if (t.dataset.print) return imprimir(t.dataset.print);
   if (t.id === "masMetricas") return abrirMM();
   if (t.id === "nuevaEval" || t.id === "nuevaEval2") return abrirEval();
-  if (t.id === "copiarFicha") return copiar(textoResumen(PACIENTES[fichaIdx]), "Resumen copiado");
+  if (t.id === "copiarFicha") { const sw = t.querySelector(".mi-swap"); return copiar(textoResumen(PACIENTES[fichaIdx]), "Resumen copiado").then((ok) => { if (ok && sw && window.MI) MI.swap(sw, 1600); }); } /* 08: el ícono pasa de copiar a ✓ */
   if (t.dataset.hist) { histOff += +t.dataset.hist; repintarPane(); return; }
   const dr = t.closest(".dayrow"); if (dr && t === dr.firstElementChild) { const on = !dr.classList.contains("open"); dr.classList.toggle("open", on); t.setAttribute("aria-expanded", String(on)); return; }
   if (t.id === "guardarNota") {

@@ -24,6 +24,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<!-- Micro-interacciones (biblioteca propia, copia local; sin CDN) -->
+<link rel="stylesheet" href="vendor/micro.css" />
+<script src="vendor/micro.js" defer></script>
 <style>
   /* ---------- Paletas (estructura del documento "paletas") ----------
      Cada paleta define 11 tonos (--tone-50 … --tone-950) y los mismos roles en modo claro y oscuro:
@@ -916,6 +919,12 @@
   .mz-num b { font-size: 30px; color: var(--text); font-family: 'Fraunces', serif; }
   .mz-num small { display: block; font-size: 12px; color: var(--text-2); }
   @media (prefers-reduced-motion: reduce) { .mz-relleno, .mz-mordida, .mz-hoja { transition: none; } .mz-hoja.brilla, .mz-sacude, .mz-hoja.cae { animation: none; } }
+  /* ===== Micro-interacciones: puente con la paleta y el modo de la app =====
+     La biblioteca (vendor/micro.css) busca --color-*; aquí usa los roles de la paleta elegida
+     y sigue body[data-tema], no el modo del sistema. */
+  body { --mi-acc: var(--accent); --mi-ok: var(--st-meta); --mi-err: var(--warn); --mi-fg: var(--text); --mi-sup: var(--surface); --mi-borde: var(--border);
+    --mi-sombra: 0 1px 2px rgb(0 0 0/.06), 0 8px 24px rgb(0 0 0/.10); --mi-sombra-alta: 0 2px 4px rgb(0 0 0/.08), 0 18px 40px rgb(0 0 0/.18); }
+  body[data-tema="oscuro"] { --mi-sombra: 0 1px 2px rgb(0 0 0/.4), 0 8px 24px rgb(0 0 0/.45); --mi-sombra-alta: 0 2px 4px rgb(0 0 0/.5), 0 18px 40px rgb(0 0 0/.6); }
 </style>
 </head>
 <body data-paleta="turquesa">
@@ -979,7 +988,7 @@ function IconoAlimento({ alimento, clave, size = 32, className = "" }) {
 
 /* ---------- Marca NutriApp: ícono "corazón de alimentos" (corazon-nutri.js) y nombre con letras que saltan ---------- */
 /* Debe coincidir con VERSION de sw.js: sirve para confirmar en el teléfono que ya se cargó la última versión */
-const VERSION_APP = "v15 · 24 oct 2026";
+const VERSION_APP = "v17 · 27 dic 2026";
 const ICONO_APP_SVG = window.CorazonN ? window.CorazonN.svg("mosaico", { sinBorde: true, id: "icapp" }) : "";
 const ICONO_APP_URI = ICONO_APP_SVG ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(ICONO_APP_SVG) : "icons/icon-192.png";
 function IconoApp({ size, className = "", animado = false, rapido = 1 }) {
@@ -2550,10 +2559,10 @@ function Pasos({ valor, onCambio, grande = false, etiqueta = "Gramos" }) {
   useEffect(() => { setTexto(String(valor)); }, [valor]);
   return (
     <span className={`qc-pasos ${grande ? "grande" : ""}`} onClick={(e) => e.stopPropagation()}>
-      <button type="button" aria-label="Menos" onClick={() => onCambio(pasoGramos(valor, -1), false)}>−</button>
+      <button type="button" aria-label="Menos" data-mi-tip="Menos" onClick={() => onCambio(pasoGramos(valor, -1), false)}>−</button>
       <label><input type="number" inputMode="numeric" min="1" aria-label={etiqueta} value={texto} onFocus={(e) => e.target.select()}
         onChange={(e) => { setTexto(e.target.value); const v = parseInt(e.target.value, 10); if (v > 0) onCambio(v, true); }} />g</label>
-      <button type="button" aria-label="Más" onClick={() => onCambio(pasoGramos(valor, 1), false)}>+</button>
+      <button type="button" aria-label="Más" data-mi-tip="Más" onClick={() => onCambio(pasoGramos(valor, 1), false)}>+</button>
     </span>
   );
 }
@@ -2754,7 +2763,7 @@ function HojaQueComiste({ fecha, logDia, recipientes, historial, requerimiento, 
         <div className="qc-cab">
           <h2>¿Qué comiste?</h2>
           <button type="button" className="qc-vidrio" aria-haspopup="listbox" onClick={(e) => { e.stopPropagation(); setPicker((v) => !v); }}>{MOMENTO_EMOJI[momento]} <span key={momento} className="qc-morph">{nombreMom}</span> ▾</button>
-          <button type="button" className="qc-x" aria-label="Cerrar" onClick={cerrar}>✕</button>
+          <button type="button" className="qc-x" aria-label="Cerrar" data-mi-tip="Cerrar" onClick={cerrar}>✕</button>
           {picker && (
             <div className="qc-picker" role="listbox">
               {MOMENTOS_KEYS.map((m) => <button key={m} type="button" className={m === momento ? "on" : ""} onClick={() => cambiarMomento(m)}>{MOMENTO_EMOJI[m]} {MOMENTO_LABEL_CAPITALIZADO[m]}</button>)}
@@ -2769,7 +2778,7 @@ function HojaQueComiste({ fecha, logDia, recipientes, historial, requerimiento, 
 
         <div className="qc-zona">
           {modo === "buscar" ? (
-            <div key="b" className="qc-vista entra-izq">
+            <div key="b" className="qc-vista entra-izq" data-mi="borde">
               <label className="qc-buscador"><IconSearch size={16} /><input type="search" placeholder="Busca o filtra tus alimentos…" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} aria-label="Buscar alimento" /></label>
               <p className="qc-tsec">{resultados ? (resultados.length === 1 ? "1 resultado" : `${resultados.length} resultados`) : `Lo que sueles comer ${{ desayuno: "en el desayuno", almuerzo: "en el almuerzo", cena: "en la cena", colacion: "en la colación" }[momento]}`}</p>
               <div className="qc-rejilla" key={momento + (resultados ? "r" : "f")}>
@@ -2788,7 +2797,7 @@ function HojaQueComiste({ fecha, logDia, recipientes, historial, requerimiento, 
               </div>
             </div>
           ) : (
-            <div key="e" className="qc-vista entra-der">
+            <div key="e" className="qc-vista entra-der" data-mi="borde">
               <div className="qc-campo">
                 <div className="qc-espejo" aria-hidden="true">{resaltarTexto(texto)}</div>
                 <textarea rows={3} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Escribe como hablas: almorcé una taza de arroz, 120 g de pollo y ensalada…" aria-label="Escribe lo que comiste" autoFocus />
@@ -2816,7 +2825,7 @@ function HojaQueComiste({ fecha, logDia, recipientes, historial, requerimiento, 
               <div className="cab-f">
                 <IconoAlimento alimento={ficha.alimento} size={52} className="nutri-ico-pop" />
                 <div className="tx"><b>{nombreCorto(ficha.alimento)}</b><span><span className="num-u">{ficha.alimento.kcal}</span> kcal por 100 g</span></div>
-                <button type="button" className="qc-x" aria-label="Cerrar" onClick={() => { setFicha(null); setElegirRec(false); }}>✕</button>
+                <button type="button" className="qc-x" aria-label="Cerrar" data-mi-tip="Cerrar" onClick={() => { setFicha(null); setElegirRec(false); }}>✕</button>
               </div>
               <div className="qc-chips">
                 {porcionesRapidas(ficha.alimento).map(([n, g]) => <button key={n} type="button" className={`qc-chip ${ficha.g - taraFicha === g ? "on" : ""}`} onClick={() => setFicha((f) => ({ ...f, g: g + taraFicha + (carneFicha ? carneFicha.gramos : 0) }))}>{n}</button>)}
@@ -3009,7 +3018,7 @@ function VentanaComida({ momento, variantes, inicial, requerimiento, base, onCon
   const nom = MOMENTO_LABEL_CAPITALIZADO[momento];
   return (
     <div className={`mh-ventana ${saliendo ? "sale" : ""}`} role="dialog" aria-modal="true" aria-label={nom}>
-      <div className="mh-v-cab"><span className="emo">{MOMENTO_EMOJI[momento]}</span><h2>{nom}<small>Sugerido para esta comida: ~<span className="num-u">{Math.round(meta)}</span> kcal</small></h2><button type="button" className="qc-x" aria-label="Cerrar" onClick={() => cerrar(false)}>✕</button></div>
+      <div className="mh-v-cab"><span className="emo">{MOMENTO_EMOJI[momento]}</span><h2>{nom}<small>Sugerido para esta comida: ~<span className="num-u">{Math.round(meta)}</span> kcal</small></h2><button type="button" className="qc-x" aria-label="Cerrar" data-mi-tip="Cerrar" onClick={() => cerrar(false)}>✕</button></div>
       <div className="mh-resumen">
         <AnilloAvance pct={pm} size={46} grosor={5} />
         <div className="tx"><b>Tu día: <span className="num-u"><NumeroAnimado valor={dia.kcal} duracion={400} /></span> de {Math.round(metasDia.kcal)} kcal</b><span>{sel.length ? <>Esta comida suma <b className="num-u" style={{ display: "inline", fontSize: "inherit" }}>{Math.round(t.kcal)}</b> kcal · {TEXTO_ESTADO(pm)}</> : "Elige una variante, busca o toca alimentos"}</span></div>
@@ -3020,7 +3029,7 @@ function VentanaComida({ momento, variantes, inicial, requerimiento, base, onCon
         <label className="qc-buscador">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
           <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Busca cualquier alimento (ej. Ensure)" aria-label="Buscar alimento" />
-          {busqueda && <button type="button" className="qc-x" style={{ width: 26, height: 26 }} aria-label="Borrar búsqueda" onClick={() => setBusqueda("")}>✕</button>}
+          {busqueda && <button type="button" className="qc-x" style={{ width: 26, height: 26 }} aria-label="Borrar búsqueda" data-mi-tip="Borrar búsqueda" onClick={() => setBusqueda("")}>✕</button>}
         </label>
         {resultados && (
           <div className="mh-buscados">
@@ -3047,7 +3056,7 @@ function VentanaComida({ momento, variantes, inicial, requerimiento, base, onCon
                   <IconoAlimento alimento={x.alimento} size={26} />
                   <span className="n">{nombreCorto(x.alimento)}<small><span className="num-u">{Math.round(tt.kcal)}</span> kcal</small></span>
                   <Pasos valor={x.gramos} onCambio={(v) => setSel((s) => s.map((y, j) => (j === i ? { ...y, gramos: v } : y)))} />
-                  <button type="button" className="quitar" aria-label={`Quitar ${nombreCorto(x.alimento)}`} onClick={() => quitar(i)}>✕</button>
+                  <button type="button" className="quitar" aria-label={`Quitar ${nombreCorto(x.alimento)}`} data-mi-tip={`Quitar ${nombreCorto(x.alimento)}`} onClick={() => quitar(i)}>✕</button>
                 </div>); })}
             </div>
           </div>
@@ -4002,7 +4011,7 @@ function PantallaCapas({ cabecera, children, alto = 104, className = "" }) {
 function CabeceraSimple({ titulo, sub, onCerrar, icono }) {
   return (
     <div className="capas-fila">
-      {onCerrar && <button type="button" className="capas-btn" onClick={onCerrar} aria-label="Volver">‹</button>}
+      {onCerrar && <button type="button" className="capas-btn" onClick={onCerrar} aria-label="Volver" data-mi-tip="Volver">‹</button>}
       {icono && <span className="capas-ico">{icono}</span>}
       <span className="capas-tit"><b>{titulo}</b>{sub && <small>{sub}</small>}</span>
     </div>
@@ -4013,7 +4022,7 @@ function EncabezadoReporte({ titulo, onVolver, etiqueta = "Volver" }) {
   const enCapas = useContext(CapasCtx);
   if (enCapas) return (
     <div className="capas-sub">
-      <button type="button" onClick={onVolver} className="nudge" aria-label={etiqueta}><span className="flecha-c izq">‹</span></button>
+      <button type="button" onClick={onVolver} className="nudge" aria-label={etiqueta} data-mi-tip={etiqueta}><span className="flecha-c izq">‹</span></button>
       <b>{titulo}</b>
     </div>
   );
@@ -4800,6 +4809,8 @@ function RegistroPeso({ perfil, agregarPeso, importarPesos }) {
   const [masivo, setMasivo] = useState(false);
   const [texto, setTexto] = useState("");
   const [reemplazar, setReemplazar] = useState(false);
+  const refPeso = useRef(null);
+  const sacudir = () => { if (window.MI && refPeso.current) window.MI.shake(refPeso.current); }; /* 24: el campo rechazado se sacude */
   const hoy = hoyISO();
   const num = Number(String(valor).replace(",", "."));
   const kgPrevisto = num > 0 ? Math.round((unidad === "lb" ? num * 0.45359237 : num) * 10) / 10 : null;
@@ -4807,9 +4818,9 @@ function RegistroPeso({ perfil, agregarPeso, importarPesos }) {
   const atajos = [["Hoy", hoy], ["Ayer", fechaISOOffset(1)], ["Hace 1 semana", fechaISOOffset(7)]];
 
   const registrar = (forzar) => {
-    if (!(kgPrevisto > 0)) { setMsg({ tipo: "error", txt: "Ingresa el peso." }); return; }
+    if (!(kgPrevisto > 0)) { setMsg({ tipo: "error", txt: "Ingresa el peso." }); sacudir(); return; }
     const r = agregarPeso(fecha, kgPrevisto, { reemplazar: forzar === true });
-    if (r.error) { setMsg({ tipo: "error", txt: r.error }); setConflicto(null); return; }
+    if (r.error) { setMsg({ tipo: "error", txt: r.error }); setConflicto(null); sacudir(); return; }
     if (r.conflicto) { setConflicto({ existente: r.conflicto, pesoKg: kgPrevisto }); setMsg(null); return; }
     setMsg({ tipo: "ok", txt: `✓ ${r.reemplazado ? "Peso reemplazado" : "Peso registrado"}: ${n1(kgPrevisto)} kg el ${fechaCortaLima(fecha)}.` });
     setConflicto(null); setValor(""); setFecha(hoy);
@@ -4835,7 +4846,7 @@ function RegistroPeso({ perfil, agregarPeso, importarPesos }) {
       </div>
       <div className="flex gap-2 mb-1">
         <input type="date" max={hoy} value={fecha} onChange={(e) => { if (e.target.value) { setFecha(e.target.value); setConflicto(null); } }} aria-label="Fecha del peso" className="flex-1 min-w-0 rounded-lg nutri-chip px-2 py-2 text-sm bg-white nutri-ink" />
-        <input type="number" step="0.1" inputMode="decimal" value={valor} onChange={(e) => { setValor(e.target.value); setConflicto(null); }} onFocus={(e) => e.target.select()} placeholder={`Peso (${unidad})`} aria-label={`Peso en ${unidad}`} className="w-28 rounded-lg nutri-chip px-3 py-2 text-sm bg-white nutri-ink text-right" />
+        <input ref={refPeso} aria-invalid={msg && msg.tipo === "error" ? "true" : undefined} type="number" step="0.1" inputMode="decimal" value={valor} onChange={(e) => { setValor(e.target.value); setConflicto(null); }} onFocus={(e) => e.target.select()} placeholder={`Peso (${unidad})`} aria-label={`Peso en ${unidad}`} className="w-28 rounded-lg nutri-chip px-3 py-2 text-sm bg-white nutri-ink text-right" />
         <button onClick={() => registrar(false)} disabled={!valor} className="nutri-brand text-white rounded-lg px-4 text-sm disabled:opacity-40">Registrar</button>
       </div>
       <p className="text-[11px] nutri-muted mb-1">{fecha === hoy ? "Se registrará con la fecha de hoy." : `Se registrará con la fecha ${fechaCortaLima(fecha)}.`}{unidad === "lb" && kgPrevisto ? ` Equivale a ${n1(kgPrevisto)} kg.` : ""} Peso actual: {n1(perfil.pesoKg)} kg.</p>
@@ -4877,12 +4888,14 @@ function FilaPesoCorregible({ p, delta, onCorregir, onEliminar, plantilla = "1.4
   const [peso, setPeso] = useState(String(p.pesoKg));
   const [fecha, setFecha] = useState(p.fecha);
   const [error, setError] = useState("");
+  const refPeso = useRef(null), refFecha = useRef(null);
+  const rechazar = (txt, campo) => { setError(txt); if (window.MI && campo.current) window.MI.shake(campo.current); }; /* 24: el campo rechazado se sacude */
   const borde = { borderBottom: "1px solid var(--panel-border)" };
   const iniciar = () => { setPeso(String(p.pesoKg)); setFecha(p.fecha); setError(""); setEditando(true); };
   const guardar = () => {
     const v = Number(String(peso).replace(",", "."));
-    if (!(v >= 20 && v <= 300)) { setError("Ingresa un peso entre 20 y 300 kg."); return; }
-    if (!fecha || fecha > hoyISO()) { setError("La fecha no puede estar vacía ni ser futura."); return; }
+    if (!(v >= 20 && v <= 300)) { rechazar("Ingresa un peso entre 20 y 300 kg.", refPeso); return; }
+    if (!fecha || fecha > hoyISO()) { rechazar("La fecha no puede estar vacía ni ser futura.", refFecha); return; }
     const err = onCorregir(p.fecha, { pesoKg: Math.round(v * 10) / 10, fecha });
     if (err) setError(err); else setEditando(false);
   };
@@ -4891,8 +4904,8 @@ function FilaPesoCorregible({ p, delta, onCorregir, onEliminar, plantilla = "1.4
     return (
       <div className="py-2" style={borde}>
         <div className="flex gap-2 mb-2">
-          <input type="date" max={hoyISO()} value={fecha} onChange={(e) => setFecha(e.target.value)} className="flex-1 rounded-lg nutri-chip px-2 py-1.5 text-xs bg-white nutri-ink" />
-          <input type="number" step="0.1" value={peso} onChange={(e) => setPeso(e.target.value)} onFocus={(e) => e.target.select()} className="w-24 rounded-lg nutri-chip px-2 py-1.5 text-xs bg-white nutri-ink text-right" aria-label="Peso en kg" />
+          <input ref={refFecha} type="date" max={hoyISO()} value={fecha} onChange={(e) => setFecha(e.target.value)} className="flex-1 rounded-lg nutri-chip px-2 py-1.5 text-xs bg-white nutri-ink" />
+          <input ref={refPeso} aria-invalid={error ? "true" : undefined} type="number" step="0.1" value={peso} onChange={(e) => setPeso(e.target.value)} onFocus={(e) => e.target.select()} className="w-24 rounded-lg nutri-chip px-2 py-1.5 text-xs bg-white nutri-ink text-right" aria-label="Peso en kg" />
           <span className="self-center text-xs nutri-muted">kg</span>
         </div>
         {error && <p className="text-[11px] nutri-warn mb-2">{error}</p>}
@@ -4909,8 +4922,8 @@ function FilaPesoCorregible({ p, delta, onCorregir, onEliminar, plantilla = "1.4
       <span className="text-right nutri-ink font-medium">{n1(p.pesoKg)} kg</span>
       <span className={`text-right ${delta === null ? "nutri-muted" : delta < 0 ? "nutri-warn" : "nutri-ink"}`}>{delta === null ? "-" : `${delta > 0 ? "+" : ""}${n1(delta)} kg`}</span>
       <span className="flex items-center gap-3 pl-3">
-        <button onClick={iniciar} title="Corregir" aria-label="Corregir peso" className="nutri-brand-text"><IconEdit size={14} /></button>
-        <button onClick={eliminar} title="Eliminar" aria-label="Eliminar peso" className="nutri-warn"><IconTrash size={14} /></button>
+        <button onClick={iniciar} aria-label="Corregir peso" data-mi-tip="Corregir peso" className="nutri-brand-text"><IconEdit size={14} /></button>
+        <button onClick={eliminar} aria-label="Eliminar peso" data-mi-tip="Eliminar peso" className="nutri-warn"><IconTrash size={14} /></button>
       </span>
     </div>
   );
@@ -5308,7 +5321,7 @@ function DetalleNutriente({ origen, onCerrar, children }) {
     <div className={`pn-det-capa fase-${fase}`} onClick={cerrar}>
       <div className="pn-det" ref={ref} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <div className="pn-det-cont">{children}</div>
-        <button type="button" className="pn-det-x" onClick={cerrar} aria-label="Cerrar">✕</button>
+        <button type="button" className="pn-det-x" onClick={cerrar} aria-label="Cerrar" data-mi-tip="Cerrar">✕</button>
       </div>
     </div>, document.body);
 }
@@ -5342,7 +5355,7 @@ function AlertaInicioDia({ requerimiento }) {
           <b>{mal.length === 0 ? "¡Ayer cumpliste todo!" : "Así te fue ayer"}</b>
           <small>{fechaTxt} · {ok.length} de {filas.length} metas cumplidas</small>
         </div>
-        <button onClick={cerrar} className="pn-x" aria-label="Cerrar"><IconX size={16} /></button>
+        <button onClick={cerrar} className="pn-x" aria-label="Cerrar" data-mi-tip="Cerrar"><IconX size={16} /></button>
       </div>
       <p className="pn-leyenda">La barra es lo que comiste; la banderita ⚑ es tu meta. <span style={{ color: "var(--st-meta)" }}>● en meta</span> <span style={{ color: "var(--st-bajo)" }}>● faltó</span> <span style={{ color: "var(--st-exceso)" }}>● te pasaste</span></p>
       <IconosNutrientes filas={filas} cuando="ayer" render={(key) => { const { n, valor, meta, est } = filas.find((f) => f.n.key === key); return (
@@ -6753,7 +6766,7 @@ function BarraSuperior({ tab, log, nombre, email, foto, onAbrir, onRacha }) {
         <small>{fecha}</small>
       </div>
       <button type="button" className={`nb-racha ${racha ? "" : "apagada"}`} aria-label={`Racha: ${racha} días seguidos registrando`} onClick={onRacha}><span className="fuego">🔥</span><b className="num-u">{racha}</b></button>
-      <button type="button" className={`nb-avatar-btn ${abierto ? "on" : ""}`} aria-label="Abrir menú de la cuenta" aria-expanded={abierto} onClick={() => setAbierto((v) => !v)}>
+      <button type="button" className={`nb-avatar-btn ${abierto ? "on" : ""}`} aria-label="Abrir menú de la cuenta" data-mi-tip="Abrir menú de la cuenta" aria-expanded={abierto} onClick={() => setAbierto((v) => !v)}>
         <Avatar nombre={nombre} email={email} foto={foto} />
       </button>
       {abierto && ReactDOM.createPortal(
